@@ -125,4 +125,69 @@ class LocalStorageWSMessageReceiverTest {
             assertTrue(CallScopeFixture.published().isEmpty());
         });
     }
+
+    private static final java.util.List<Object> TAMPERED_KEYS = java.util.Arrays.asList("Everyone", "../../admin", "", "   ", "not-a-uuid", "1-1-1-1-1",
+            UUID.randomUUID() + "x", "{" + UUID.randomUUID() + "}", "١٢٣٤٥٦٧٨-1234-1234-1234-123456789abc",
+            42, true, java.util.List.of("a"), Map.of("a", "b"), null);
+
+    @Test
+    void aKeyThatIsNotAUuidIsNeverJoinedAsABroadcastGroupAndTheBrowserIsIssuedAFreshOne() throws Exception {
+        for (Object tampered : TAMPERED_KEYS) {
+            CallScopeFixture.inCallScope(() -> {
+                Map<String, Object> storage = new HashMap<>();
+                storage.put(LOCAL_STORAGE_PARAMETER_KEY, tampered);
+                WebSocketMessageReceiver<?> message = message(storage);
+
+                receive(message);
+
+                String group = message.getBroadcastGroup();
+                String what = String.valueOf(tampered);
+                assertNotNull(group, what);
+                assertNotEquals(what, group, "a client supplied name must never become a broadcast group: " + what);
+                assertEquals(group, UUID.fromString(group).toString(), what);
+                assertEquals(group, registeredKey(), what);
+                assertEquals(1, CallScopeFixture.published().size(), "the replacement key is pushed to the browser: " + what);
+                assertTrue(CallScopeFixture.published().getFirst().address().endsWith(group), what);
+            });
+        }
+    }
+
+    @Test
+    void aUpperCaseKeyIsTheSameIdentityAsTheLowerCaseOneIssued() throws Exception {
+        CallScopeFixture.inCallScope(() -> {
+            String issued = UUID.randomUUID().toString();
+            WebSocketMessageReceiver<?> message = message(new HashMap<>(Map.of(LOCAL_STORAGE_PARAMETER_KEY, issued.toUpperCase())));
+
+            receive(message);
+
+            assertEquals(issued, message.getBroadcastGroup());
+            assertTrue(CallScopeFixture.published().isEmpty());
+        });
+    }
+
+    @Test
+    void aNullKeyValueIsIssuedAKeyInsteadOfBeingSilentlyDropped() throws Exception {
+        CallScopeFixture.inCallScope(() -> {
+            Map<String, Object> storage = new HashMap<>();
+            storage.put(LOCAL_STORAGE_PARAMETER_KEY, null);
+            WebSocketMessageReceiver<?> message = message(storage);
+
+            receive(message);
+
+            assertNotNull(message.getBroadcastGroup());
+            assertEquals(1, CallScopeFixture.published().size());
+        });
+    }
+
+    @Test
+    void messagesWithoutADataMapDoNotFailTheSocketOrIssueAKey() throws Exception {
+        CallScopeFixture.inCallScope(() -> {
+            WebSocketMessageReceiver<?> message = new WebSocketMessageReceiver<>("LocalStorage", null);
+
+            assertDoesNotThrow(() -> receive(message));
+
+            assertNull(message.getBroadcastGroup());
+            assertTrue(CallScopeFixture.published().isEmpty());
+        });
+    }
 }
