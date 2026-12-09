@@ -15,6 +15,6 @@ public class LocalStorageProvider implements Provider<UUID> {
         if (Strings.isNullOrEmpty(result)) {
             return null;
         }
-        return UUID.fromString(stringProvider.get());
+        return UUID.fromString(result);
     }
 }

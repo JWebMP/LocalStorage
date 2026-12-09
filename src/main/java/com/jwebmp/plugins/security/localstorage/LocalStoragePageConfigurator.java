@@ -52,7 +52,7 @@ public class LocalStoragePageConfigurator implements IPageConfigurator<LocalStor
     /**
      * If this page should be rendered with dynamic local storage support
      *
-     * @return
+     * @return true when local storage support is rendered
      */
     public boolean isLocalStorage() {
         return localStorage;
@@ -61,7 +61,7 @@ public class LocalStoragePageConfigurator implements IPageConfigurator<LocalStor
     /**
      * If the page should be rendered with dynamic local storage support. This renders a default page that is then fetched from the server to support cordova applications
      *
-     * @param localStorage
+     * @param localStorage true to render the page with local storage support
      */
     public void setLocalStorage(boolean localStorage) {
         this.localStorage = localStorage;

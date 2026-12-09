@@ -21,10 +21,21 @@ import static com.jwebmp.interception.services.StaticStrings.LOCAL_STORAGE_PARAM
 public class LocalStorageWSMessageReceiver implements IWebSocketMessageReceiver<Void, LocalStorageWSMessageReceiver> {
     private static boolean enabled = true;
 
+    /**
+     * Whether incoming {@code LocalStorage} messages are processed.
+     *
+     * @return true when the receiver is active (the default)
+     */
     public static boolean isEnabled() {
         return enabled;
     }
 
+    /**
+     * Switches processing of incoming {@code LocalStorage} messages on or off; while off the receiver neither
+     * registers a socket group nor issues a key.
+     *
+     * @param enabled true to process messages
+     */
     public static void setEnabled(boolean enabled) {
         LocalStorageWSMessageReceiver.enabled = enabled;
     }
@@ -38,6 +49,9 @@ public class LocalStorageWSMessageReceiver implements IWebSocketMessageReceiver<
 
     @Override
     public Uni<Void> receiveMessage(WebSocketMessageReceiver<?> messageReceiver) throws SecurityException {
+        if (!enabled) {
+            return Uni.createFrom().voidItem();
+        }
         return Uni.createFrom()
                 .item(messageReceiver)
                 .onItem()
